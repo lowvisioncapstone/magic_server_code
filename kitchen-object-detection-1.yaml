@@ -1,0 +1,18 @@
+names:
+- blender
+- bottel
+- bowl
+- countertopstone
+- countertopwood
+- cup
+- fork
+- knife
+- microwave
+- plate
+- refrigerator
+- sink
+- spoon
+- wineglass
+nc: 14
+train: kitchen-object-detection-1/train/images
+val: kitchen-object-detection-1/valid/images
