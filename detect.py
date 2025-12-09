@@ -27,12 +27,13 @@ Usage - formats:
                                  yolov5s_edgetpu.tflite     # TensorFlow Edge TPU
                                  yolov5s_paddle_model       # PaddlePaddle
 """
-
+import sys
+#print("Running Python from:", sys.executable)
 import argparse
 import csv
 import os
 import platform
-import sys
+#import sys
 from pathlib import Path
 
 import torch
@@ -148,6 +149,9 @@ def run(
         run(source='data/videos/example.mp4', weights='yolov5s.pt', conf_thres=0.4, device='0')
         ```
     """
+    #############
+    all_predictions = []
+    #############
     source = str(source)
     save_img = not nosave and not source.endswith(".txt")  # save inference images
     is_file = Path(source).suffix[1:] in (IMG_FORMATS + VID_FORMATS)
@@ -242,6 +246,8 @@ def run(
             gn = torch.tensor(im0.shape)[[1, 0, 1, 0]]  # normalization gain whwh
             imc = im0.copy() if save_crop else im0  # for save_crop
             annotator = Annotator(im0, line_width=line_thickness, example=str(names))
+            
+            image_results = []
             if len(det):
                 # Rescale boxes from img_size to im0 size
                 det[:, :4] = scale_boxes(im.shape[2:], det[:, :4], im0.shape).round()
@@ -252,12 +258,24 @@ def run(
                     s += f"{n} {names[int(c)]}{'s' * (n > 1)}, "  # add to string
 
                 # Write results
+                ##############
+                # image_results = []
+                ##############
+                
                 for *xyxy, conf, cls in reversed(det):
                     c = int(cls)  # integer class
                     label = names[c] if hide_conf else f"{names[c]}"
                     confidence = float(conf)
                     confidence_str = f"{confidence:.2f}"
-
+                    ############
+                    bbox = [float(x.item()) for x in xyxy]
+                    image_results.append({
+                        "image": p.name,
+                        "label": label,
+                        "confidence": confidence,
+                        "bbox": bbox
+                    })
+                    ############
                     if save_csv:
                         write_to_csv(p.name, label, confidence_str)
 
@@ -278,7 +296,9 @@ def run(
                         annotator.box_label(xyxy, label, color=colors(c, True))
                     if save_crop:
                         save_one_box(xyxy, imc, file=save_dir / "crops" / names[c] / f"{p.stem}.jpg", BGR=True)
-
+            #########################
+            all_predictions.append(image_results)
+            ##########################
             # Stream results
             im0 = annotator.result()
             if view_img:
@@ -319,8 +339,119 @@ def run(
         LOGGER.info(f"Results saved to {colorstr('bold', save_dir)}{s}")
     if update:
         strip_optimizer(weights[0])  # update model (to fix SourceChangeWarning)
+    ###############################
+    # Print all predictions to the terminal
+    #for image_result in all_predictions:
+     #   for pred in image_result:
+      #      print(f"Image: {pred['image']}, Label: {pred['label']}, Confidence: {pred['confidence']:.2f}, BBox: {pred['bbox']}")
+
+    #return all_predictions
+        # Define the save directory (already used in YOLOv5 detect.py)
+   # save_dir = Path(save_dir)  # ensure it's a Path object
+    #csv_path = save_dir / "predictions.csv"
+
+    #try:
+     #   with open(csv_path, mode='w', newline='') as f:
+      #      writer = csv.writer(f)
+       #     writer.writerow(["image", "label", "confidence", "x1", "y1", "x2", "y2"])
+        #    for image_result in all_predictions:
+         #       for pred in image_result:
+          #          writer.writerow([
+           #             pred['image'],
+            #            pred['label'],
+             #           f"{pred['confidence']:.4f}",
+              #          *pred['bbox']
+               #     ])
+        #print(f" Predictions written to {csv_path}")
+    #except Exception as e:
+     #   print(f" Failed to write predictions to CSV: {e}")
+    # Print processing speed info
+    t = tuple(x.t / seen * 1e3 for x in dt)  # speeds per image
+    LOGGER.info(f"Speed: %.1fms pre-process, %.1fms inference, %.1fms NMS per image at shape {(1, 3, *imgsz)}" % t)
+
+    # Save message
+    if save_txt or save_img:
+        s = f"\n{len(list(save_dir.glob('labels/*.txt')))} labels saved to {save_dir / 'labels'}" if save_txt else ""
+        LOGGER.info(f"Results saved to {colorstr('bold', save_dir)}{s}")
+
+    # Strip optimizer if hav to
+    if update:
+        strip_optimizer(weights[0])  # update model (to fix SourceChangeWarning)
+
+    # Print the predictions to terminal
+    for image_result in all_predictions:
+        for pred in image_result:
+            x1, y1, x2, y2 = pred['bbox']
+            xc = (x1 + x2) / 2
+            yc = (y1 + y2) / 2
+            #print(f"Image: {pred['image']}, Label: {pred['label']}, Confidence: {pred['confidence']:.2f}, "
+             #     f"BBox: ({x1:.1f}, {y1:.1f}, {x2:.1f}, {y2:.1f}), Centroid: ({xc:.1f}, {yc:.1f})")
+
+    # Save predictions to the CSV
+    csv_path = Path(save_dir) / "predictions.csv"
+    try:
+        with open(csv_path, mode='w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(["image", "label", "confidence", "x1", "y1", "x2", "y2", "xc", "yc"])
+            for image_result in all_predictions:
+                for pred in image_result:
+                    x1, y1, x2, y2 = pred['bbox']
+                    xc = (x1 + x2) / 2
+                    yc = (y1 + y2) / 2
+                    writer.writerow([
+                        pred['image'],
+                        pred['label'],
+                        f"{pred['confidence']:.4f}",
+                        x1, y1, x2, y2,
+                        round(xc, 2), round(yc, 2)
+                    ])
+        print(f"Predictions written to {csv_path}")
+    except Exception as e:
+        print(f"Failed to write predictions to CSV: {e}")
+        
+    
+    #save info to .txt
+        # Write predictions to text file with region classification
+    text_output_path = Path(save_dir) / "predictions_processing.txt"
+    with open(text_output_path, "w") as f_txt:
+        for image_result in all_predictions:
+            for pred in image_result:
+                label = pred["label"]
+                bbox = pred["bbox"]
+                image_name = pred["image"]
+                x1, y1, x2, y2 = bbox
+                xc = (x1 + x2) / 2
+                yc = (y1 + y2) / 2
+
+                # Assume image resolution from current image
+                img_width = im0.shape[1]
+                img_height = im0.shape[0]
+
+                # Determine region
+                if xc < img_width / 3:
+                    horiz = "left"
+                elif xc > 2 * img_width / 3:
+                    horiz = "right"
+                else:
+                    horiz = "center"
+
+                if yc < img_height / 3:
+                    vert = "upper"
+                elif yc > 2 * img_height / 3:
+                    vert = "bottom"
+                else:
+                    vert = "center"
+
+                if vert == "center" and horiz == "center":
+                    region = "center"
+                else:
+                    region = f"{vert} {horiz}"
+
+                # Write to file
+                f_txt.write(f"There is a {label} in the {region}\n")
 
 
+    ###############################
 def parse_opt():
     """
     Parse command-line arguments for YOLOv5 detection, allowing custom inference options and model configurations.
@@ -407,6 +538,7 @@ def parse_opt():
 
 
 def main(opt):
+    
     """
     Executes YOLOv5 model inference based on provided command-line arguments, validating dependencies before running.
 

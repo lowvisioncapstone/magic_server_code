@@ -1,0 +1,55 @@
+names:
+- Mustard greens
+- bay_leaves
+- bean sprout
+- beef
+- bell_pepper
+- cabbage
+- carrot
+- cauliflower
+- chicken
+- chickpeas
+- coriander
+- corn
+- cucumber
+- egg
+- eggplant
+- fish
+- garlic
+- ginger
+- green_chili_pepper
+- green_onion
+- indomie
+- kumquat
+- lemon
+- lime
+- meat
+- mushroom
+- mutton
+- noodle
+- oil
+- okra
+- onion
+- pork
+- potato
+- pumpkin
+- radish
+- rice
+- salt
+- sausage
+- shrimp
+- small_pepper
+- tempe
+- tofu
+- tomato
+- turmeric
+nc: 44
+roboflow:
+  license: BY-NC-SA 4.0
+  project: recipe-ingredients-cn-bpkvk-es8pm-xgfdf-26wc9
+  url: https://universe.roboflow.com/groceries-od/recipe-ingredients-cn-bpkvk-es8pm-xgfdf-26wc9/dataset/5
+  version: 5
+  workspace: groceries-od
+test: ../test/images
+train: Recipe-Ingredients-CN-5/train/images
+val: Recipe-Ingredients-CN-5/valid/images

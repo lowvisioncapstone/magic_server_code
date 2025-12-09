@@ -14,5 +14,7 @@ names:
 - spoon
 - wineglass
 nc: 14
-train: kitchen-object-detection-1/train/images
-val: kitchen-object-detection-1/valid/images
+path: /home/jupyter-cap25-lowvision/YOLOv5_DemNew/datasets/kitchen-object-detection-1
+train: train/images
+val: val/images
+test: test/images
